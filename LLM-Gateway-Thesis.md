@@ -8,11 +8,11 @@
 
 Kurumsal uygulamalar giderek artan bir şekilde heterojen bir LLM arka uçları karışımını tüketmektedir: özel bulut API'leri (OpenAI, Anthropic, Azure OpenAI / Vertex sınıfı hizmetler) ve şirket içinde barındırılan açık kaynaklı modeller (ör. llama.cpp, vLLM tarzı çıkarım). Her bir sağlayıcıya doğrudan, uygulama başına entegrasyon şunları yaratır:
 
-- **Satıcıya bağımlılık (Vendor lock-in)** — uygulama koduna gömülü sağlayıcıya özgü SDK'lar, şemalar, kimlik doğrulamaları ve uç noktalar
-- **Entegrasyon karmaşıklığı** — her yeni model veya yük devretme (failover) yolu bir uygulama değişikliği haline gelir
-- **Kontrolsüz maliyet** — merkezi bir yönlendirme, önbelleğe alma veya bütçe yaptırımı olmayan token ücretli trafik
-- **Tutarsız güvenlik** — her istemci doğrudan sağlayıcılarla konuştuğunda uç noktada istem enjeksiyonu (prompt injection), PII sızıntısı ve aracı (agent) araçlarının kötüye kullanımı yönetilemez
-- **Opak operasyonlar** — parçalanmış loglar, karşılaştırılamayan metrikler ve güvenilir bir maliyet yansıtma (chargeback) veya denetim izinin olmaması
+- **Satıcıya bağımlılık (Vendor lock-in)**  uygulama koduna gömülü sağlayıcıya özgü SDK'lar, şemalar, kimlik doğrulamaları ve uç noktalar
+- **Entegrasyon karmaşıklığı**  her yeni model veya yük devretme (failover) yolu bir uygulama değişikliği haline gelir
+- **Kontrolsüz maliyet**  merkezi bir yönlendirme, önbelleğe alma veya bütçe yaptırımı olmayan token ücretli trafik
+- **Tutarsız güvenlik**  her istemci doğrudan sağlayıcılarla konuştuğunda uç noktada istem enjeksiyonu (prompt injection), PII sızıntısı ve aracı (agent) araçlarının kötüye kullanımı yönetilemez
+- **Opak operasyonlar**  parçalanmış loglar, karşılaştırılamayan metrikler ve güvenilir bir maliyet yansıtma (chargeback) veya denetim izinin olmaması
 
 Geleneksel API ağ geçitleri yetersizdir. Bunlar sabit yol kurallarıyla deterministik, durumsuz (stateless) HTTP/gRPC için optimize edilmiştir. LLM trafiği deterministik değildir, token ile ölçülür, genellikle uzun ömürlüdür (akış/streaming) ve giderek daha fazla aracı tabanlıdır (çok adımlı araç kullanımı, MCP tarzı protokoller). `200 OK` durumu her zaman başarılı veya güvenli bir sonuç anlamına gelmez.
 
@@ -22,11 +22,11 @@ Geleneksel API ağ geçitleri yetersizdir. Bunlar sabit yol kurallarıyla determ
 
 Uygulamalar ve modeller arasında merkezi bir kontrol düzlemi olmadan işletmeler şunlara maruz kalır:
 
-1. **Mimari bağlaşıklık (Architectural coupling)** — ürün ekipleri sağlayıcı seçimini koda gömer; arka uçları değiştirmek veya hibrit hale getirmek tüm sistemde kod değişiklikleri gerektirir
-2. **Maliyet parçalanması** — öncü modeller basit görevler için gereğinden fazla kullanılır; şirket içi (on-prem) kapasite boşta bekler; 429/5xx fırtınaları, harcamaları artıran saf (naive) yeniden denemeleri tetikler
-3. **Güvenlik ve uyumluluk boşlukları** — DLP/veri maskeleme, kiracı izolasyonu, araç düzeyinde yetkilendirme veya AB Yapay Zeka Yasası, ISO/IEC 42001 ve NIST AI RMF gibi çerçevelerin gerektirdiği değiştirilemez denetim kanıtları için tek bir uygulama noktası yoktur
-4. **Operasyonel körlük** — gecikme, token'lar, geri dönüşler (fallbacks) ve hataların ekiplere, kiracılara veya özelliklere atfedilememesi; aracı döngüleri (agent loops), başarılı HTTP yanıtlarının arkasında sessizce bütçeyi tüketebilir
-5. **Dengesiz izolasyon** — çok kiracılı ve hibrit (SaaS + şirket içi) dağıtımlar, açık ve kapalı modeller genelinde tutarlı kimlik sınırlarından, kotalardan ve veri yükü politikalarından yoksundur
+1. **Mimari bağlaşıklık (Architectural coupling)**  ürün ekipleri sağlayıcı seçimini koda gömer; arka uçları değiştirmek veya hibrit hale getirmek tüm sistemde kod değişiklikleri gerektirir
+2. **Maliyet parçalanması**  öncü modeller basit görevler için gereğinden fazla kullanılır; şirket içi (on-prem) kapasite boşta bekler; 429/5xx fırtınaları, harcamaları artıran saf (naive) yeniden denemeleri tetikler
+3. **Güvenlik ve uyumluluk boşlukları**  DLP/veri maskeleme, kiracı izolasyonu, araç düzeyinde yetkilendirme veya AB Yapay Zeka Yasası, ISO/IEC 42001 ve NIST AI RMF gibi çerçevelerin gerektirdiği değiştirilemez denetim kanıtları için tek bir uygulama noktası yoktur
+4. **Operasyonel körlük**  gecikme, token'lar, geri dönüşler (fallbacks) ve hataların ekiplere, kiracılara veya özelliklere atfedilememesi; aracı döngüleri (agent loops), başarılı HTTP yanıtlarının arkasında sessizce bütçeyi tüketebilir
+5. **Dengesiz izolasyon**  çok kiracılı ve hibrit (SaaS + şirket içi) dağıtımlar, açık ve kapalı modeller genelinde tutarlı kimlik sınırlarından, kotalardan ve veri yükü politikalarından yoksundur
 
 Bu baskılar stratejik bir altyapı katmanını zorunlu kılar: erişimi, politikayı, yönlendirmeyi, ölçümü ve telemetriyi birleştiren bir **Yapay Zeka Ağ Geçidi**.
 
@@ -65,8 +65,8 @@ Bu proje, birinci sınıf sağlayıcı adaptörlerini aşağıdaki sınıflarla 
 
 **Yetenek modeli (mantıksal):**
 
-- **Kapalı / tescilli API'ler** — OpenAI, Azure OpenAI, Anthropic
-- **Açık / kendi barındırdığınız çıkarım** — Llama.cpp (ve aynı soyutlamanın arkasındaki gelecekteki uyumlu yerel motorlar)
+- **Kapalı / tescilli API'ler**  OpenAI, Azure OpenAI, Anthropic
+- **Açık / kendi barındırdığınız çıkarım**  Llama.cpp (ve aynı soyutlamanın arkasındaki gelecekteki uyumlu yerel motorlar)
 
 Aynı soyutlamanın arkasına daha sonra ek bulut veya açık kaynaklı arka uçlar eklenebilir; bunlar ilk tez doğrulaması için gerekli değildir.
 
@@ -104,15 +104,15 @@ Aynı soyutlamanın arkasına daha sonra ek bulut veya açık kaynaklı arka uç
 
 Aşağıdakiler bu tez ve ilk ağ geçidi için açıkça **kapsam dışıdır**:
 
-- **Eğitim veya ince ayar (fine-tuning) platformları** — ürün yüzeyi olarak model eğitimi, LoRA yönetim arayüzü veya ağırlık ardışık düzenleri (weight pipelines) yoktur
-- **Tam bir hizmet ağı (service mesh) olmak** — tüm mikro hizmetler için genel bir doğu-batı L7 ağı (mesh) değildir; odak noktası, ağ geçidi üzerinden geçen yapay zeka kuzey-güney (ve aracı araç) trafiğidir
-- **Çıkarım motorlarını değiştirmek** — ağ geçidi vLLM/TensorRT-LLM/llama.cpp iç işleyişlerini uygulamaz; onların önünde yer alır
-- **Model kalitesini garanti etmek** — yönlendirme ve güvenlik bariyerleri (guardrails) risk ve maliyeti azaltır; halüsinasyonu ortadan kaldırmayı iddia etmezler
-- **Her bir API tuhaflığı için sağlayıcıya özgü özellik eşitliği (parity)** — ortak tamamlama/sohbet/araç yüzeyini normalize eder; yalnızca satıcıya özgü egzotik API'ler talep edilene kadar desteksiz kalabilir
-- **Eksiksiz bir MCP sunucu ekosistemi oluşturmak** — protokol farkındalıklı politika zaman içinde desteklenebilir; rastgele üçüncü taraf MCP kataloglarını barındırmak bir hedef değildir
-- **Düşük benzerlik eşiklerinde evrensel anlamsal önbellek doğruluğu** — "halüsinasyonlu önbellek" isabeti riski taşıyan agresif önbellekleme reddedilir ve muhafazakar, kiracı kapsamlı eşikler tercih edilir
-- **Çoklu bulut kontrol düzlemi ürünleştirmesi** (AIBrix ölçeğinde GPU zamanlayıcıları, ILP donanım yerleşimi) — donanım farkındalıklı yönlendirme daha sonra sağlık/gecikme sinyalleri ile bilgilendirilebilir; tam küme GPU işletim sistemi kapsam dışıdır
-- **Hukuki tavsiye veya otomatik yasal sertifikasyon** — telemetri ve denetim günlükleri uyumluluk kanıtlarını destekler; ağ geçidi, yasal inceleme veya onaylanmış kuruluş değerlendirmesinin yerine geçmez
+- **Eğitim veya ince ayar (fine-tuning) platformları**  ürün yüzeyi olarak model eğitimi, LoRA yönetim arayüzü veya ağırlık ardışık düzenleri (weight pipelines) yoktur
+- **Tam bir hizmet ağı (service mesh) olmak**  tüm mikro hizmetler için genel bir doğu-batı L7 ağı (mesh) değildir; odak noktası, ağ geçidi üzerinden geçen yapay zeka kuzey-güney (ve aracı araç) trafiğidir
+- **Çıkarım motorlarını değiştirmek**  ağ geçidi vLLM/TensorRT-LLM/llama.cpp iç işleyişlerini uygulamaz; onların önünde yer alır
+- **Model kalitesini garanti etmek**  yönlendirme ve güvenlik bariyerleri (guardrails) risk ve maliyeti azaltır; halüsinasyonu ortadan kaldırmayı iddia etmezler
+- **Her bir API tuhaflığı için sağlayıcıya özgü özellik eşitliği (parity)**  ortak tamamlama/sohbet/araç yüzeyini normalize eder; yalnızca satıcıya özgü egzotik API'ler talep edilene kadar desteksiz kalabilir
+- **Eksiksiz bir MCP sunucu ekosistemi oluşturmak**  protokol farkındalıklı politika zaman içinde desteklenebilir; rastgele üçüncü taraf MCP kataloglarını barındırmak bir hedef değildir
+- **Düşük benzerlik eşiklerinde evrensel anlamsal önbellek doğruluğu**  "halüsinasyonlu önbellek" isabeti riski taşıyan agresif önbellekleme reddedilir ve muhafazakar, kiracı kapsamlı eşikler tercih edilir
+- **Çoklu bulut kontrol düzlemi ürünleştirmesi** (AIBrix ölçeğinde GPU zamanlayıcıları, ILP donanım yerleşimi)  donanım farkındalıklı yönlendirme daha sonra sağlık/gecikme sinyalleri ile bilgilendirilebilir; tam küme GPU işletim sistemi kapsam dışıdır
+- **Hukuki tavsiye veya otomatik yasal sertifikasyon**  telemetri ve denetim günlükleri uyumluluk kanıtlarını destekler; ağ geçidi, yasal inceleme veya onaylanmış kuruluş değerlendirmesinin yerine geçmez
 
 ---
 
